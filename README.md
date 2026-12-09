@@ -26,6 +26,14 @@
 
 한입 양과 속도가 높을수록 속 부담이 빠르게 쌓입니다. 속 부담이나 재촉 게이지가 가득 차면 게임이 끝나며, 최고 기록은 현재 브라우저의 로컬 저장소에 보관됩니다.
 
+## 프로젝트 발표 자료
+
+프로젝트의 **WHAT · WHY · WHEN**을 애니메이션과 실제 게임 화면으로 소개하는 웹슬라이드가 포함되어 있습니다.
+
+- 로컬에서 보기: `presentation.html`을 브라우저로 열기
+- GitHub Pages: [프로젝트 소개 슬라이드](https://jty135.github.io/kigibari-survival-game/presentation.html)
+- 조작: 화면 버튼 또는 키보드 방향키로 이동
+
 ## 기술
 
 HTML, CSS, 순수 JavaScript로 만든 단일 페이지 게임입니다.
