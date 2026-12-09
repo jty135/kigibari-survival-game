@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>악기바리 생존 작전</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101812;
+      --panel: #1b281e;
+      --panel-light: #253629;
+      --green: #a9d66f;
+      --mint: #d5f3ad;
+      --muted: #a9b7a6;
+      --red: #ff786c;
+      --gold: #f5cf75;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px;
+      display: grid;
+      place-items: center;
+      color: #f4f5eb;
+      background: var(--bg);
+      font-family: system-ui, "Malgun Gothic", sans-serif;
+    }
+    button, input { font: inherit; }
+    .game { position: relative; z-index: 1; width: min(900px, 100%); }
+    .scene-bg {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .34;
+      pointer-events: none;
+    }
+    header { text-align: center; margin-bottom: 20px; }
+    .eyebrow {
+      color: var(--green);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 7px 0 5px; font-size: clamp(2rem, 7vw, 3.3rem); }
+    .subtitle { margin: 0; color: var(--muted); }
+    .card {
+      padding: clamp(18px, 4vw, 28px);
+      border: 1px solid #3a4d3b;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #202e23, #17221a);
+      box-shadow: 0 22px 65px #0006;
+    }
+    .briefing {
+      padding: 13px 15px;
+      margin-bottom: 19px;
+      border-left: 3px solid var(--gold);
+      border-radius: 8px;
+      background: #ffffff09;
+      color: #e5e9dc;
+      line-height: 1.55;
+      font-size: .92rem;
+    }
+    .briefing strong { color: var(--gold); }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat {
+      padding: 14px;
+      border-radius: 14px;
+      background: #0c140f80;
+    }
+    .stat-head { display: flex; justify-content: space-between; gap: 8px; font-size: .88rem; }
+    .stat-head span:first-child { color: var(--muted); }
+    .track { height: 11px; margin-top: 10px; overflow: hidden; border-radius: 9px; background: #ffffff17; }
+    .fill { height: 100%; width: 0; border-radius: inherit; transition: width .25s, background .25s; background: var(--green); }
+    .fill.danger { background: var(--red); }
+    .fill.gold { background: var(--gold); }
+    .arena {
+      position: relative;
+      min-height: 172px;
+      margin: 17px 0;
+      padding: 22px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #ffffff12;
+      border-radius: 17px;
+      text-align: center;
+      background: radial-gradient(ellipse, #354b34, #1b281e 72%);
+    }
+    .snack { font-size: 3.6rem; filter: drop-shadow(0 6px 7px #0005); }
+    .speech { max-width: 520px; margin: 8px 0 0; font-weight: 700; line-height: 1.5; }
+    .status { min-height: 25px; margin: 12px 0 2px; color: var(--mint); text-align: center; font-weight: 700; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .control {
+      padding: 14px;
+      border-radius: 14px;
+      background: #0c140f80;
+    }
+    .control label { display: flex; justify-content: space-between; gap: 8px; font-weight: 750; }
+    .value { color: var(--green); }
+    input[type="range"] { width: 100%; margin: 16px 0 4px; accent-color: var(--green); cursor: pointer; }
+    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .76rem; }
+    .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 14px; }
+    button {
+      min-height: 49px;
+      padding: 11px 16px;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 850;
+      transition: transform .12s, filter .12s, opacity .12s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .primary { color: #182016; background: linear-gradient(135deg, #c7ee8e, #8fca58); }
+    .quit { color: #f1c0ba; border: 1px solid #a44e4670; background: #70352c40; }
+    .restart { color: #182016; background: var(--gold); }
+    .help { margin: 15px 2px 0; color: var(--muted); font-size: .84rem; line-height: 1.55; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: #101812eF;
+      backdrop-filter: blur(5px);
+    }
+    .overlay.show { display: grid; }
+    .result { max-width: 450px; text-align: center; }
+    .result .icon { font-size: 3rem; }
+    .result h2 { margin: 7px 0; font-size: 1.8rem; }
+    .result p { color: #ccd5c8; line-height: 1.6; }
+    .result button { min-width: 170px; margin-top: 8px; }
+    .footer { margin-top: 14px; color: #849382; text-align: center; font-size: .76rem; }
+    .arena {
+      min-height: 280px;
+      grid-template-columns: minmax(150px, 230px) 1fr;
+      gap: 22px;
+      place-items: center stretch;
+      text-align: left;
+      background: linear-gradient(100deg, #354632, #1b281e 70%);
+    }
+    .portrait-frame {
+      position: relative;
+      height: 235px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #d7e9bc30;
+      border-radius: 14px;
+      background: linear-gradient(#899177, #303c2c);
+    }
+    .portrait-art { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 8px #0007); }
+    .character-name {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 99px;
+      color: #1c2418;
+      background: var(--gold);
+      font-size: .8rem;
+      font-weight: 900;
+    }
+    .food-name {
+      display: table;
+      margin-top: 10px;
+      padding: 5px 10px;
+      border: 1px solid #d5f3ad66;
+      border-radius: 999px;
+      color: var(--mint);
+      background: #101812bb;
+      font-size: .83rem;
+      font-weight: 850;
+    }
+    .food-name.special {
+      border-color: #ff786c;
+      color: #fff0b8;
+      background: #812f27e8;
+      box-shadow: 0 0 18px #ff786c55;
+      animation: warning-pulse 1s ease-in-out infinite alternate;
+    }
+    @keyframes warning-pulse { to { filter: brightness(1.35); } }
+    .scene-content { align-self: center; }
+    .scene-content .snack { margin-top: 13px; }
+    .speech { max-width: none; min-height: 54px; font-size: clamp(1.08rem, 2.5vw, 1.35rem); }
+    .speech.shout { color: var(--gold); text-shadow: 0 0 18px #f5cf7550; }
+    .score-stat strong { color: var(--gold); font-size: 1.15rem; }
+    .breath-control {
+      padding: 15px;
+      margin-top: 14px;
+      border: 1px solid #c8e8a332;
+      border-radius: 14px;
+      background: #0c140f99;
+    }
+    .breath-title { display: flex; justify-content: space-between; gap: 12px; font-weight: 850; }
+    .breath-title span:last-child { color: var(--green); font-size: .86rem; }
+    .breath-track {
+      position: relative;
+      height: 24px;
+      margin: 14px 4px 10px;
+      border: 1px solid #ffffff30;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #564441, #75683d 42%, #6da348 50%, #75683d 58%, #564441);
+    }
+    .breath-zone {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      left: 43%;
+      width: 14%;
+      border: 2px solid #d5f3ad;
+      border-radius: 99px;
+      box-shadow: 0 0 12px #a9d66f99;
+    }
+    .breath-pointer {
+      position: absolute;
+      top: -6px;
+      left: 0;
+      width: 12px;
+      height: 32px;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      background: var(--gold);
+      box-shadow: 0 0 10px #f5cf75aa;
+      transform: translateX(-50%);
+    }
+    .breath-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .breath-hint { color: var(--muted); font-size: .83rem; line-height: 1.4; }
+    .breath-button { min-width: 150px; color: #182016; background: linear-gradient(135deg, #d5f3ad, #82bd5a); }
+    @media (max-width: 520px) {
+      body { padding: 18px 12px; }
+      .stats, .controls { grid-template-columns: 1fr; gap: 9px; }
+      .stat { padding: 11px 13px; }
+      .arena { min-height: 0; grid-template-columns: 105px 1fr; gap: 13px; padding: 14px; }
+      .portrait-frame { height: 165px; }
+      .portrait-art { width: 100%; }
+      .speech { font-size: 1rem; }
+      .breath-actions { align-items: stretch; flex-direction: column; }
+      .breath-button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="scene-bg" viewBox="0 0 606 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <rect width="606" height="480" fill="#d9d6c8"/>
+    <path d="M0 346H606V480H0Z" fill="#77766d"/>
+    <!-- 손그림 느낌의 상가 골목 -->
+    <g stroke="#252923" stroke-width="5" stroke-linejoin="round">
+      <path d="M5 81L165 72L171 342H4Z" fill="#c2c3b8"/>
+      <path d="M165 56L391 45L400 342H166Z" fill="#d0cec1"/>
+      <path d="M393 77L600 68V351H395Z" fill="#bfc1b9"/>
+      <path d="M13 88H161V120H13Z" fill="#dbb935"/>
+      <path d="M174 62H391V103H174Z" fill="#e5c637"/>
+      <path d="M401 83H596V117H401Z" fill="#cb3931"/>
+      <!-- 상가 창문 -->
+      <path d="M20 133H73V201H20ZM83 132H151V201H83ZM20 213H73V278H20ZM84 213H151V278H84Z" fill="#aab8b7"/>
+      <path d="M181 116H235V180H181ZM247 115H300V180H247ZM312 114H382V179H312Z" fill="#bcc7c2"/>
+      <path d="M181 192H235V253H181ZM247 192H300V253H247ZM312 192H382V254H312Z" fill="#aebbb8"/>
+      <path d="M410 132H465V198H410ZM477 131H586V198H477Z" fill="#aebcba"/>
+      <path d="M410 211H465V276H410ZM477 211H586V277H477Z" fill="#adbab6"/>
+      <!-- 창틀, 난간, 간판 -->
+      <path d="M46 133V201M83 165H151M46 213V278M118 213V278M208 116V180M274 115V180M345 114V179M207 192V253M274 192V253M438 132V198M531 131V198M438 211V276M531 211V277" fill="none"/>
+      <path d="M10 291H159V338H10ZM175 270H389V340H175ZM401 290H593V347H401Z" fill="#777e73"/>
+      <path d="M7 51L70 42V78L7 82Z" fill="#bb302d"/>
+      <path d="M82 17L159 10L164 55L82 60Z" fill="#e2c13b"/>
+      <path d="M403 121H453V169H403Z" fill="#e3dfd2"/>
+      <path d="M470 20V68M475 25L524 13M521 13L547 32" fill="none"/>
+    </g>
+    <g fill="#a12825" font-family="sans-serif" font-weight="900" text-anchor="middle">
+      <text x="87" y="106" font-size="18">분대 보급 상회</text>
+      <text x="282" y="90" font-size="22">해병 악기바리 식당</text>
+      <text x="500" y="106" font-size="17">황근출 해병</text>
+      <text x="37" y="72" font-size="17">기합</text>
+    </g>
+    <g fill="#ddd9cc" stroke="#282b27" stroke-width="4">
+      <path d="M22 300H65V337H22ZM91 298H145V337H91ZM187 284H235V338H187ZM257 282H307V338H257ZM325 283H378V338H325ZM415 301H459V346H415ZM486 300H579V346H486Z"/>
+    </g>
+    <!-- 오른쪽 아래 소방차 -->
+    <g stroke="#282822" stroke-width="5" stroke-linejoin="round">
+      <path d="M355 386L374 350L399 337L443 341L466 365L548 369L582 389V431H350Z" fill="#bf3029"/>
+      <path d="M376 355L399 341L435 346L452 367H370Z" fill="#c3d0c9"/>
+      <path d="M402 345V368M439 347V367" fill="none"/>
+      <path d="M465 373H548V405H465Z" fill="#d74636"/>
+      <path d="M478 380H537V396H478Z" fill="#edce5b"/>
+      <path d="M351 409H580V428H351Z" fill="#e8bd42"/>
+      <path d="M393 373H426V386H393Z" fill="#fff0ba"/>
+      <circle cx="393" cy="430" r="17" fill="#292a27"/>
+      <circle cx="393" cy="430" r="7" fill="#aaa99c"/>
+      <circle cx="536" cy="430" r="17" fill="#292a27"/>
+      <circle cx="536" cy="430" r="7" fill="#aaa99c"/>
+      <path d="M383 337L405 325L431 329L448 341M404 323L399 304L427 298L443 322" fill="none"/>
+    </g>
+    <text x="497" y="395" fill="#fff0b8" font-family="sans-serif" font-size="13" font-weight="900" text-anchor="middle">119 해병 구조대</text>
+  </svg>
+  <main class="game">
+    <header>
+      <div class="eyebrow">무한 생존 아케이드</div>
+      <h1>악기바리 생존 작전</h1>
+      <p class="subtitle">황근출 선임의 재촉을 버티며 최고 점수에 도전하라!</p>
+    </header>
+
+    <section class="card" aria-label="게임">
+      <div class="briefing">
+        <strong>작전 규칙</strong> · 속도와 한입 양을 조절해 한 접시씩 버티세요.
+        접시를 비울 때마다 점수를 얻고 다음 보급이 이어집니다. 오래 생존할수록 기록이 올라갑니다.
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-head"><span>속 부담</span><strong id="stressText">0 / 100</strong></div>
+          <div class="track"><div class="fill" id="stressBar"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-head"><span>선임의 재촉</span><strong id="patienceText">0 / 100</strong></div>
+          <div class="track"><div class="fill gold" id="patienceBar"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-head"><span>남은 보급량</span><strong id="remainingText">20 개</strong></div>
+          <div class="track"><div class="fill" id="progressBar"></div></div>
+        </div>
+        <div class="stat score-stat">
+          <div class="stat-head"><span>점수</span><strong id="scoreText">0</strong></div>
+          <div class="track"><div class="fill gold" id="scoreBar"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-head"><span>생존 시간</span><strong id="timeText">0 초</strong></div>
+          <div class="track"><div class="fill gold" id="timeBar"></div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-head"><span>최고 기록</span><strong id="bestText">0</strong></div>
+          <div class="track"><div class="fill" id="bestBar"></div></div>
+        </div>
+      </div>
+
+      <div class="arena">
+        <div class="portrait-frame">
+          <svg class="portrait-art" viewBox="0 0 320 360" role="img" aria-label="황근출 해병이 정면으로 서 있는 일러스트" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+                <stop stop-color="#d19a68"/>
+                <stop offset=".48" stop-color="#986342"/>
+                <stop offset="1" stop-color="#553923"/>
+              </linearGradient>
+              <linearGradient id="muscle" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#c18a5b"/>
+                <stop offset="1" stop-color="#71472f"/>
+              </linearGradient>
+              <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#747966"/>
+                <stop offset="1" stop-color="#353d34"/>
+              </linearGradient>
+            </defs>
+            <!-- 넓은 어깨와 정면을 향한 상체 -->
+            <path d="M119 112 Q102 128 75 143 Q39 146 13 172 Q-5 191 5 226 L31 299 Q39 319 59 311 L79 278 L75 350 L245 350 L241 278 L261 311 Q281 319 289 299 L315 226 Q325 191 307 172 Q281 146 245 143 Q218 128 201 112Z" fill="url(#skin)" stroke="#33271e" stroke-width="6" stroke-linejoin="round"/>
+            <!-- 목 -->
+            <path d="M126 107 L122 158 Q160 183 198 158 L194 107Z" fill="url(#muscle)" stroke="#38291e" stroke-width="4"/>
+            <!-- 얼굴과 귀 -->
+            <path d="M118 70 Q160 48 202 70 L199 122 Q193 149 160 158 Q127 149 121 122Z" fill="url(#skin)" stroke="#38291e" stroke-width="4"/>
+            <path d="M120 88 Q105 82 108 104 Q110 116 122 117 M200 88 Q215 82 212 104 Q210 116 198 117" fill="#986342" stroke="#38291e" stroke-width="4"/>
+            <!-- 모자 -->
+            <path d="M103 62 Q107 18 160 13 Q213 18 217 62 L207 78 L113 78Z" fill="url(#cap)" stroke="#171c19" stroke-width="5"/>
+            <path d="M99 61 Q160 45 221 61 L213 77 Q160 92 107 77Z" fill="#41483b" stroke="#171c19" stroke-width="5"/>
+            <path d="M117 35 L132 25 L145 33 L137 43 L121 43 M166 22 L179 28 L174 39 L159 35 M190 42 L205 35 L210 47 L198 54 M108 54 L123 47 L130 56 L118 65 M149 51 L162 43 L174 50 L166 61 L151 62" fill="#92917a" opacity=".85"/>
+            <rect x="145" y="43" width="30" height="19" rx="3" fill="#a64132" stroke="#171c19" stroke-width="3"/>
+            <path d="M151 49h18m-15 5h12" stroke="#ead28a" stroke-width="2"/>
+            <!-- 얼굴을 가린 검은 그림자 -->
+            <path d="M124 79 Q160 68 196 79 L190 116 Q183 135 160 142 Q137 135 130 116Z" fill="#111211"/>
+            <!-- 가슴 근육 -->
+            <path d="M29 181 Q59 148 103 159 Q129 165 155 190 Q134 224 95 223 Q55 221 29 199Z" fill="url(#muscle)" stroke="#38291e" stroke-width="4"/>
+            <path d="M291 181 Q261 148 217 159 Q191 165 165 190 Q186 224 225 223 Q265 221 291 199Z" fill="url(#muscle)" stroke="#38291e" stroke-width="4"/>
+            <path d="M159 180 Q151 223 153 270 M161 180 Q169 223 167 270" fill="none" stroke="#422f20" stroke-width="5" opacity=".85"/>
+            <!-- 복근 -->
+            <path d="M112 230 Q136 218 157 230 L155 252 Q133 261 111 251Z M165 230 Q186 218 208 230 L209 251 Q187 261 165 252Z M111 259 Q134 267 155 260 L154 284 Q133 291 108 281Z M165 260 Q186 267 209 259 L212 281 Q187 291 166 284Z M108 289 Q133 296 154 289 L151 315 Q127 321 103 309Z M166 289 Q187 296 212 289 L217 309 Q193 321 169 315Z" fill="url(#muscle)" stroke="#493322" stroke-width="3"/>
+            <!-- 인식표와 군번줄 -->
+            <path d="M145 145 Q160 165 175 145" fill="none" stroke="#b5b7aa" stroke-width="3"/>
+            <path d="M148 153 L144 177 L157 183 L163 179 L176 183 L172 153Z" fill="#aeb3a7" stroke="#343a35" stroke-width="3"/>
+            <path d="M154 159v15m10-15v15" stroke="#68716a" stroke-width="2"/>
+            <!-- 팔과 손의 음영 -->
+            <path d="M18 205 Q30 231 45 246 M302 205 Q290 231 275 246" fill="none" stroke="#553923" stroke-width="5" opacity=".8"/>
+          </svg>
+        </div>
+        <div class="scene-content">
+          <span class="character-name">황근출 선임</span>
+          <div class="food-name" id="foodName">보급 간식</div>
+          <div class="snack" id="snack" aria-hidden="true">🍘</div>
+          <p class="speech" id="speech">“아쎄이!! 빨리 먹지 않으면 맞선임에게 주겠다!!”</p>
+        </div>
+        <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+          <div class="result">
+            <div class="icon" id="resultIcon">🏁</div>
+            <h2 id="resultTitle">작전 종료</h2>
+            <p id="resultText"></p>
+            <button class="restart" id="restartButton">다시 도전</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control">
+          <label for="portion">한 번에 먹는 양 <span class="value" id="portionValue">2 개</span></label>
+          <input id="portion" type="range" min="1" max="5" value="2">
+          <div class="scale"><span>조금</span><span>많이</span></div>
+        </div>
+        <div class="control">
+          <label for="pace">먹는 속도 <span class="value" id="paceValue">2 단계</span></label>
+          <input id="pace" type="range" min="1" max="5" value="2">
+          <div class="scale"><span>천천히</span><span>빠르게</span></div>
+        </div>
+      </div>
+
+      <div class="breath-control">
+        <div class="breath-title"><span>숨 쉬기 타이밍</span><span>초록 구간에 바늘이 왔을 때!</span></div>
+        <div class="breath-track" aria-label="숨 쉬기 타이밍 게이지">
+          <div class="breath-zone"></div>
+          <div class="breath-pointer" id="breathPointer"></div>
+        </div>
+        <div class="breath-actions">
+          <span class="breath-hint">타이밍을 맞추면 속 부담이 크게 줄어요. 빗나가면 재촉이 더 쌓입니다.</span>
+          <button class="breath-button" id="breathButton">숨 쉬기</button>
+        </div>
+      </div>
+
+      <p class="status" id="status" aria-live="polite">속도와 양을 정하고 한입 버튼을 누르세요.</p>
+      <div class="actions">
+        <button class="primary" id="biteButton">황근출표 한입 받기 <span aria-hidden="true">↵</span></button>
+        <button class="quit" id="quitButton">맞선임에게 넘기기</button>
+      </div>
+      <p class="help">
+        빠른 속도와 큰 한입은 속 부담을 키웁니다. 가끔 나오는 <b>해병짜장</b>은 부담이 크게 오르니 주의!
+        숨 쉬기 타이밍을 맞추면 부담이 줄어듭니다.
+        <b>속 부담 또는 재촉이 가득 차면 게임 오버.</b> 접시를 비우면 “기합!!”과 함께 다음 접시가 옵니다.
+      </p>
+    </section>
+    <div class="footer">가상 간식 아케이드 · 실제 음식으로 무리한 행동을 따라 하지 마세요. 최고 점수는 이 브라우저에 저장됩니다.</div>
+  </main>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const pace = $("pace");
+      const portion = $("portion");
+      const taunt = "“아쎄이!! 빨리 먹지 않으면 맞선임에게 주겠다!!”";
+      let stress, patience, remaining, plateSize, elapsed, score, round, active, timer, shoutTimer, breathTimer, specialMeal;
+      let breathPos = 0;
+      let breathDirection = 1;
+      let best = 0;
+      try { best = Number(localStorage.getItem("kigibariBest") || 0); } catch (_) {}
+
+      function saveBest() {
+        try { localStorage.setItem("kigibariBest", String(best)); } catch (_) {}
+      }
+
+      function setBar(id, value, dangerAt = 70) {
+        const bar = $(id);
+        bar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+        bar.classList.toggle("danger", value >= dangerAt);
+      }
+
+      function render() {
+        $("stressText").textContent = `${Math.round(stress)} / 100`;
+        $("patienceText").textContent = `${Math.round(patience)} / 100`;
+        $("remainingText").textContent = `${remaining} / ${plateSize} 개`;
+        $("timeText").textContent = `${elapsed} 초`;
+        $("scoreText").textContent = score.toLocaleString("ko-KR");
+        $("bestText").textContent = best.toLocaleString("ko-KR");
+        $("paceValue").textContent = `${pace.value} 단계`;
+        $("portionValue").textContent = `${portion.value} 개`;
+        setBar("stressBar", stress);
+        setBar("patienceBar", patience);
+        setBar("progressBar", ((plateSize - remaining) / plateSize) * 100, 101);
+        setBar("timeBar", elapsed % 100);
+        setBar("scoreBar", score % 1000);
+        setBar("bestBar", best ? (score / best) * 100 : 0);
+        $("biteButton").disabled = !active;
+        $("quitButton").disabled = !active;
+        $("breathButton").disabled = !active;
+        pace.disabled = !active;
+        portion.disabled = !active;
+      }
+
+      function endGame(reason) {
+        if (!active) return;
+        active = false;
+        clearInterval(timer);
+        clearInterval(breathTimer);
+        clearTimeout(shoutTimer);
+        if (score > best) {
+          best = score;
+          saveBest();
+        }
+        $("resultIcon").textContent = "🫠";
+        $("resultTitle").textContent = "게임 오버";
+        $("resultText").textContent = `${reason} 생존 ${elapsed}초 · ${round - 1}접시 · ${score.toLocaleString("ko-KR")}점`;
+        $("overlay").classList.add("show");
+        $("status").textContent = "작전 종료 — 다시 도전해 최고 기록을 갱신하세요.";
+        render();
+      }
+
+      function tick() {
+        if (!active) return;
+        elapsed += 1;
+        score += 2;
+        patience += 4.5 + Math.min(2.5, round * 0.08);
+        stress = Math.max(0, stress - 0.12);
+        if (score > best) {
+          best = score;
+          saveBest();
+        }
+        if (patience >= 100) {
+          render();
+          endGame("재촉 게이지가 가득 차 황근출 해병이 작전을 맞선임에게 넘겼습니다.");
+          return;
+        }
+        render();
+      }
+
+      function nextPlate() {
+        round += 1;
+        plateSize = Math.min(24, 12 + Math.floor((round - 1) / 3) * 2);
+        remaining = plateSize;
+        specialMeal = Math.random() < 0.22;
+        stress = Math.max(0, stress - 5);
+        patience = Math.max(0, patience - 32);
+        score += 100 + round * 20;
+        $("foodName").textContent = specialMeal ? "⚠️ 해병짜장" : "보급 간식";
+        $("foodName").classList.toggle("special", specialMeal);
+        $("snack").textContent = specialMeal ? "🍜" : ["🍘", "🥨", "🍪", "🍡"][Math.floor(Math.random() * 4)];
+        $("speech").textContent = "“기합!!”";
+        $("speech").classList.add("shout");
+        $("status").textContent = specialMeal
+          ? `제${round - 1}접시 돌파! 보너스 점수 획득 — 특식 해병짜장 등장! 속 부담 주의!`
+          : `제${round - 1}접시 돌파! 보너스 점수 획득 — 다음 접시가 들어옵니다.`;
+        clearTimeout(shoutTimer);
+        shoutTimer = setTimeout(() => {
+          if (active) {
+            $("speech").textContent = taunt;
+            $("speech").classList.remove("shout");
+          }
+        }, 1500);
+        render();
+      }
+
+      function takeBite() {
+        if (!active) return;
+        const speed = Number(pace.value);
+        const amount = Math.min(Number(portion.value), remaining);
+        // 게임 속 수치일 뿐 실제 음식 섭취를 권장하지 않습니다.
+        stress += amount * speed * (specialMeal ? 2.4 : 0.9);
+        patience = Math.max(0, patience - amount * (0.8 + speed * 0.3));
+        remaining -= amount;
+        $("snack").textContent = specialMeal ? "🍜" : ["🍘", "🥨", "🍪", "🍡"][Math.floor(Math.random() * 4)];
+
+        if (stress >= 100) {
+          render();
+          endGame("속 부담 게이지가 가득 찼습니다.");
+          return;
+        }
+        if (remaining <= 0) {
+          nextPlate();
+          return;
+        }
+        $("speech").textContent = specialMeal
+          ? `“해병짜장 ${amount}개! 속 부담 조심해라, 아쎄이!!”`
+          : `“${amount}개 들어갔다! 서둘러, 아쎄이!!”`;
+        $("speech").classList.remove("shout");
+        $("status").textContent = specialMeal
+          ? "해병짜장은 속 부담이 크게 오릅니다! 숨 쉬기 타이밍을 노리세요."
+          : stress > 70
+          ? "속 부담이 높습니다. 한입 양과 속도를 조절하세요."
+          : "황근출 선임이 재촉합니다! 페이스를 잘 조절하세요.";
+        render();
+      }
+
+      function breathe() {
+        if (!active) return;
+        if (breathPos >= 43 && breathPos <= 57) {
+          stress = Math.max(0, stress - 28);
+          $("speech").textContent = "“후우— 숨 고르기 성공! 기합!!”";
+          $("speech").classList.add("shout");
+          $("status").textContent = "타이밍 성공! 속 부담이 크게 가라앉았습니다.";
+          clearTimeout(shoutTimer);
+          shoutTimer = setTimeout(() => {
+            if (active) {
+              $("speech").textContent = taunt;
+              $("speech").classList.remove("shout");
+            }
+          }, 1400);
+        } else {
+          patience += 7;
+          $("status").textContent = "타이밍이 빗나갔습니다! 초록 구간을 노려 다시 눌러 보세요.";
+          if (patience >= 100) {
+            render();
+            endGame("재촉 게이지가 가득 차 황근출 해병이 작전을 맞선임에게 넘겼습니다.");
+            return;
+          }
+        }
+        render();
+      }
+
+      function start() {
+        clearInterval(timer);
+        clearInterval(breathTimer);
+        clearTimeout(shoutTimer);
+        stress = 0;
+        patience = 0;
+        round = 1;
+        plateSize = 12;
+        remaining = plateSize;
+        elapsed = 0;
+        score = 0;
+        active = true;
+        pace.value = 2;
+        portion.value = 2;
+        specialMeal = false;
+        $("foodName").textContent = "보급 간식";
+        $("foodName").classList.remove("special");
+        $("snack").textContent = "🍘";
+        $("speech").textContent = taunt;
+        $("speech").classList.remove("shout");
+        $("status").textContent = "한입 양과 속도를 조절해 접시를 비우세요.";
+        $("overlay").classList.remove("show");
+        render();
+        timer = setInterval(tick, 1000);
+        breathPos = 0;
+        breathDirection = 1;
+        $("breathPointer").style.left = `${breathPos}%`;
+        breathTimer = setInterval(() => {
+          breathPos += breathDirection * 1.2;
+          if (breathPos >= 100 || breathPos <= 0) {
+            breathPos = Math.max(0, Math.min(100, breathPos));
+            breathDirection *= -1;
+          }
+          $("breathPointer").style.left = `${breathPos}%`;
+        }, 25);
+      }
+
+      $("biteButton").addEventListener("click", takeBite);
+      $("breathButton").addEventListener("click", breathe);
+      $("quitButton").addEventListener("click", () => {
+        endGame("작전을 포기해 맞선임에게 넘겼습니다.");
+      });
+      $("restartButton").addEventListener("click", start);
+      pace.addEventListener("input", render);
+      portion.addEventListener("input", render);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && active && !event.repeat) takeBite();
+        if (event.code === "Space" && active) {
+          event.preventDefault();
+          breathe();
+        }
+      });
+      start();
+    })();
+  </script>
+</body>
+</html>
